@@ -1,0 +1,28 @@
+#!/bin/bash
+# Prepare a fresh Ubuntu server for the cicd-practice stack.
+set -euo pipefail
+
+echo "== Install packages =="
+sudo apt-get update -y
+sudo apt-get install -y docker.io docker-compose-v2 unzip curl git
+
+echo "== Docker permission for this user =="
+sudo usermod -aG docker "$USER"
+
+echo "== AWS CLI =="
+if ! command -v aws >/dev/null 2>&1; then
+  curl -s "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o /tmp/awscliv2.zip
+  unzip -q -o /tmp/awscliv2.zip -d /tmp
+  sudo /tmp/aws/install
+fi
+
+echo "== Backup script and daily cron job =="
+cp "$(dirname "$0")/backup-db.sh" "$HOME/backup-db.sh"
+chmod +x "$HOME/backup-db.sh"
+mkdir -p "$HOME/backups"
+CRON_LINE="0 2 * * * $HOME/backup-db.sh >> $HOME/backups/backup.log 2>&1"
+( crontab -l 2>/dev/null || true ) | { grep -v 'backup-db.sh' || true; } > /tmp/cron.new
+echo "$CRON_LINE" >> /tmp/cron.new
+crontab /tmp/cron.new
+
+echo "== Done. Log out and log in again so the docker group works. =="
