@@ -2,11 +2,14 @@
 # Prepare a fresh Ubuntu server for the cicd-practice stack.
 set -euo pipefail
 
-echo "== Install packages =="
+echo "== Base packages =="
 sudo apt-get update -y
-sudo apt-get install -y docker.io docker-compose-v2 unzip curl git
+sudo apt-get install -y unzip curl git
 
-echo "== Docker permission for this user =="
+echo "== Docker (official packages, only if missing) =="
+if ! command -v docker >/dev/null 2>&1; then
+  curl -fsSL https://get.docker.com | sudo sh
+fi
 sudo usermod -aG docker "$USER"
 
 echo "== AWS CLI =="
